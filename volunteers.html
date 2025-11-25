@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Volunteer - Live Alerts | Rapid Aid Network</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Poppins', sans-serif; background: #f6fbff; padding-top:70px; }
+    .container-box { max-width:1100px; margin:auto; }
+    #map { height:420px; border-radius:12px; box-shadow: 0 8px 20px rgba(20,20,60,0.06); }
+    .alert-card { background:#fff; border-radius:10px; padding:12px; margin-bottom:10px; box-shadow:0 6px 18px rgba(0,0,0,0.04); }
+    .badge-distance { font-weight:600; }
+    .floating-popup { position:fixed; right:20px; bottom:20px; z-index:1060; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar fixed-top navbar-expand-lg navbar-dark" style="background:linear-gradient(90deg,#790026,#a62642);">
+    <div class="container">
+      <a class="navbar-brand" href="#">🧭 Volunteer Dashboard</a>
+      <div class="ms-auto text-white">Status: <span id="trackingStatus">Not sharing</span></div>
+    </div>
+  </nav>
+
+  <div class="container container-box mt-4">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div id="map" class="mb-3"></div>
+
+        <div class="d-flex justify-content-center mb-3">
+          <button id="toggleTrackingBtn" class="btn btn-outline-success me-2">Start Location Sharing</button>
+          <button id="notifyPermBtn" class="btn btn-outline-primary">Enable Notifications</button>
+        </div>
+
+        <div>
+          <h6 class="text-muted">Incoming Alerts (nearby)</h6>
+          <div id="alertsList"></div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="card p-3 mb-3">
+          <h5 class="mb-2">Volunteer Controls</h5>
+          <p class="small text-muted">Click buttons to broadcast status messages to victim / Help Arrives page.</p>
+          <div class="d-grid gap-2">
+            <button class="btn btn-primary" onclick="sendStatus('Volunteer is on the way 🚗')">🚗 On the Way</button>
+            <button class="btn btn-warning" onclick="sendStatus('Volunteer has reached the location 📍')">📍 Reached</button>
+            <button class="btn btn-success" onclick="sendStatus('Volunteer is providing assistance 🤝')">🤝 Providing Aid</button>
+            <button class="btn btn-danger" onclick="sendStatus('Rescue mission completed ✅')">✅ Mission Complete</button>
+          </div>
+        </div>
+
+        <div class="card p-3">
+          <h6 class="mb-2">Last Events</h6>
+          <ul id="eventsLog" class="list-unstyled small text-muted mb-0"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal that pops up for important new alerts -->
+  <div class="modal fade" id="newAlertModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title">🚨 New Emergency Alert</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <h6 id="modalVictimName" class="mb-1"></h6>
+          <p id="modalMessage" class="mb-1 text-muted"></p>
+          <p class="mb-1">Distance: <span id="modalDistance"></span> km</p>
+          <div id="modalActions" class="d-flex gap-2 mt-2">
+            <button id="modalRespondBtn" class="btn btn-danger">Respond</button>
+            <button class="btn btn-secondary" data-bs-dismiss="modal">Later</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- hidden audio (short alert tone as base64) -->
+  <audio id="alertTone" preload="auto">
+    <source src="data:audio/mp3;base64,//uQZAAAAAAAAAAAAAAAAAAAA..." type="audio/mp3">
+    <!-- Replace the above base64 with a small local file or URL for production -->
+  </audio>
+
+  <!-- Bootstrap + Firebase + Google Maps -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://maps.googleapis.com/maps/api/js?key=">AIzaSyATW3DpocYyYSjB26Vs6FXVAraxChM9eX8</script>
+
+  <script>
+  /***********************
+   Replace: 
+     - Firebase config fields below with yours
+     - YOUR_GOOGLE_MAPS_API_KEY above
+     - Optional: replace alertTone source with a real audio file
+  ***********************/
+  const firebaseConfig = {
+  apiKey: "AIzaSyATW3DpocYyYSjB26Vs6FXVAraxChM9eX8",
+  authDomain: "heart-ef738.firebaseapp.com",
+  databaseURL: "https://heart-ef738-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  projectId: "heart-ef738",
+  storageBucket: "heart-ef738.firebasestorage.app",
+  messagingSenderId: "909650774585",
+  appId: "1:909650774585:web:b54ca3aa48b6ddbea55be8"
+};
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // Volunteer identity (in prod, use authenticated uid)
+  const volunteerId = localStorage.getItem('volId') || 'volunteer_1';
+  localStorage.setItem('volId', volunteerId);
+
+  // runtime state
+  let map, volunteerMarker, alertMarkers = {}, watchId = null;
+  let volunteerPos = null;
+  const MAX_ALERT_DISTANCE_KM = 5; // within this distance we popup and allow respond
+
+  // INIT MAP
+  function initMap() {
+    map = new google.maps.Map(document.getElementById('map'), {
+      center: { lat: 17.3850, lng: 78.4867 },
+      zoom: 13
+    });
+
+    volunteerMarker = new google.maps.Marker({
+      map, title: "You (Volunteer)",
+      icon: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png"
+    });
+
+    // Listen for incoming alerts (child_added)
+    listenForNewAlerts();
+  }
+
+  // Utility: Haversine distance (km)
+  function toRad(v){ return v * Math.PI/180; }
+  function haversine(a, b){
+    if(!a || !b) return Infinity;
+    const R = 6371;
+    const dLat = toRad(b.lat - a.lat);
+    const dLon = toRad(b.lng - a.lng);
+    const la1 = toRad(a.lat), la2 = toRad(b.lat);
+    const sin1 = Math.sin(dLat/2), sin2 = Math.sin(dLon/2);
+    const aa = sin1*sin1 + Math.cos(la1)*Math.cos(la2)*sin2*sin2;
+    return 2 * R * Math.atan2(Math.sqrt(aa), Math.sqrt(1-aa));
+  }
+
+  /* ---------------------------
+     Volunteer tracking functions
+     --------------------------- */
+  function startLocationSharing(){
+    if(!navigator.geolocation) return alert('Geolocation not supported');
+    if (watchId) return;
+    watchId = navigator.geolocation.watchPosition(pos=>{
+      volunteerPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      volunteerMarker.setPosition(volunteerPos);
+      map.setCenter(volunteerPos);
+
+      // update firebase
+      db.ref(`volunteers/${volunteerId}/location`).set(volunteerPos);
+
+      logEvent('Location updated');
+    }, err=>{
+      console.error(err);
+      alert('Unable to obtain location. Please allow GPS access.');
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 });
+
+    document.getElementById('toggleTrackingBtn').innerText = 'Stop Location Sharing';
+    document.getElementById('trackingStatus').innerText = 'Sharing';
+    logEvent('Started sharing location');
+  }
+
+  function stopLocationSharing(){
+    if(!watchId) return;
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    document.getElementById('toggleTrackingBtn').innerText = 'Start Location Sharing';
+    document.getElementById('trackingStatus').innerText = 'Not sharing';
+    logEvent('Stopped sharing location');
+    // Optionally: remove location from firebase or set to null
+    // db.ref(`volunteers/${volunteerId}/location`).remove();
+  }
+
+  function toggleTracking(){
+    if(watchId) stopLocationSharing(); else startLocationSharing();
+  }
+
+  // UI events
+  document.addEventListener('DOMContentLoaded', ()=>{
+    document.getElementById('toggleTrackingBtn').addEventListener('click', toggleTracking);
+    document.getElementById('notifyPermBtn').addEventListener('click', requestNotificationPermission);
+    initMap();
+    // quick attempt to prompt notifications permission politely
+    // (user can also press Enable Notifications)
+    if (Notification && Notification.permission === 'default') {
+      // do not auto-prompt too aggressively
+      // user can click the button if they want
+    }
+  });
+
+  /* ---------------------------
+     Alerts listening / popup logic
+     --------------------------- */
+
+  // Keep track of alerts we already displayed to avoid duplicates
+  const displayedAlerts = new Set();
+
+  function listenForNewAlerts(){
+    // Listen for new alerts added under "alerts" node
+    // We expect alerts structure: alerts/{alertId} = { victimName, lat, lng, message, status, timestamp }
+    const alertsRef = db.ref('alerts');
+
+    // child_added triggers for new child nodes
+    alertsRef.on('child_added', snap=>{
+      const alertId = snap.key;
+      const data = snap.val();
+      if(!data) return;
+      // Only consider alerts with status 'pending'
+      if(data.status && data.status !== 'pending') return;
+
+      // If we already notified this volunteer for this alert, skip (prevents repeat)
+      if (data.notifiedBy && data.notifiedBy[volunteerId]) {
+        // already notified for this volunteer
+        addAlertToList(alertId, data, false);
+        return;
+      }
+
+      // Determine if volunteerPos known; if unknown, add to list but don't popup
+      const shouldPopup = volunteerPos && (haversine(volunteerPos, {lat: data.lat, lng: data.lng}) <= MAX_ALERT_DISTANCE_KM);
+
+      // Always add alert to list (so volunteer can see even if not within radius)
+      addAlertToList(alertId, data, shouldPopup);
+
+      // If within radius -> popup + play sound + browser notification
+      if(shouldPopup){
+        // mark as notified for this volunteer to avoid duplicates in future
+        db.ref(`alerts/${alertId}/notifiedBy/${volunteerId}`).set(true);
+        showAlertPopup(alertId, data);
+      } else {
+        // keep it visible in list; an optional gentle toast could be shown
+        logEvent(`New alert (out of range): ${data.victimName}`);
+      }
+    });
+
+    // Also listen for child_changed to update status (responded/completed)
+    alertsRef.on('child_changed', snap=>{
+      const alertId = snap.key;
+      const data = snap.val();
+      updateAlertInList(alertId, data);
+    });
+  }
+
+  // create UI row for alert
+  function addAlertToList(alertId, data, highlight = false){
+    const container = document.getElementById('alertsList');
+    let row = document.getElementById('alert-' + alertId);
+    if(row) return updateAlertInList(alertId, data);
+
+    row = document.createElement('div');
+    row.id = 'alert-' + alertId;
+    row.className = 'alert-card d-flex justify-content-between align-items-center';
+
+    const left = document.createElement('div');
+    left.innerHTML = `<strong>${escapeHtml(data.victimName || 'Unknown')}</strong>
+                      <div class="text-muted small">${escapeHtml(data.message || '')}</div>`;
+
+    const right = document.createElement('div');
+    const distBadge = document.createElement('span');
+    distBadge.className = 'badge bg-light text-dark me-2 badge-distance';
+    distBadge.innerText = (volunteerPos && data.lat ? haversine(volunteerPos, {lat:data.lat, lng:data.lng}).toFixed(2) + ' km' : '— km');
+
+    const respondBtn = document.createElement('button');
+    respondBtn.className = 'btn btn-sm btn-danger';
+    respondBtn.innerText = (data.status === 'responded' ? 'Responded' : 'Respond');
+    respondBtn.disabled = (data.status && data.status !== 'pending') || (data.status === 'responded');
+    respondBtn.onclick = () => respondToAlert(alertId, data);
+
+    right.appendChild(distBadge);
+    right.appendChild(respondBtn);
+
+    row.appendChild(left);
+    row.appendChild(right);
+    container.prepend(row); // newest on top
+
+    // Add marker on map
+    addOrUpdateMarker(alertId, data);
+    if(highlight) row.style.boxShadow = '0 8px 25px rgba(255,80,80,0.12)';
+  }
+
+  function updateAlertInList(alertId, data){
+    const row = document.getElementById('alert-' + alertId);
+    if(!row) return addAlertToList(alertId, data);
+    const right = row.querySelector('div:last-child');
+    const distBadge = right.querySelector('.badge-distance');
+    if(distBadge && volunteerPos && data.lat) distBadge.innerText = haversine(volunteerPos, {lat:data.lat, lng:data.lng}).toFixed(2) + ' km';
+    const btn = right.querySelector('button');
+    if(btn){
+      btn.innerText = (data.status === 'responded' ? 'Responded' : 'Respond');
+      btn.disabled = (data.status && data.status !== 'pending') || (data.status === 'responded');
+    }
+    addOrUpdateMarker(alertId, data);
+  }
+
+  function addOrUpdateMarker(alertId, data){
+    // create or update a marker for this alert on the map
+    if(alertMarkers[alertId]){
+      alertMarkers[alertId].setPosition({lat:data.lat, lng:data.lng});
+      return;
+    }
+    const marker = new google.maps.Marker({
+      position: {lat:data.lat, lng:data.lng},
+      map,
+      title: data.victimName || 'Victim',
+      icon: "http://maps.google.com/mapfiles/ms/icons/red-dot.png"
+    });
+    alertMarkers[alertId] = marker;
+  }
+
+  // When volunteer clicks Respond
+  function respondToAlert(alertId, data){
+    if(!confirm(`Do you want to respond to ${data.victimName}?`)) return;
+
+    // Update alert in Firebase: mark responded by this volunteer and timestamp
+    db.ref(`alerts/${alertId}`).update({
+      status: 'responded',
+      volunteerId: volunteerId,
+      respondedAt: Date.now()
+    }).then(()=>{
+      logEvent(`Responded to alert ${alertId}`);
+      // Also send a status message for help arrives page
+      db.ref('alerts/current/statusMessage').set(`Volunteer ${volunteerId} is responding to ${data.victimName}`);
+    }).catch(err=>{
+      console.error(err);
+      alert('Unable to respond - try again.');
+    });
+  }
+
+  // Show a modal popup for important alert (within radius)
+  function showAlertPopup(alertId, data){
+    // fill modal
+    document.getElementById('modalVictimName').innerText = data.victimName || 'Victim';
+    document.getElementById('modalMessage').innerText = data.message || '';
+    const dist = volunteerPos ? haversine(volunteerPos, {lat:data.lat, lng:data.lng}) : null;
+    document.getElementById('modalDistance').innerText = dist ? dist.toFixed(2) : '—';
+
+    const modal = new bootstrap.Modal(document.getElementById('newAlertModal'));
+    // set up respond handler
+    const respBtn = document.getElementById('modalRespondBtn');
+    const respondHandler = () => {
+      respondToAlert(alertId, data);
+      modal.hide();
+      respBtn.removeEventListener('click', respondHandler);
+    };
+    respBtn.addEventListener('click', respondHandler);
+
+    // Play sound
+    try { document.getElementById('alertTone').play(); } catch(e){ /* ignore */ }
+
+    // Browser notification
+    fireBrowserNotification(`${data.victimName} needs help`, data.message || 'Emergency alert nearby');
+
+    // show bootstrap modal
+    modal.show();
+    logEvent(`Popup shown for alert ${alertId}`);
+
+    // Mark in DB that this volunteer was notified (helps avoid duplicate popups)
+    db.ref(`alerts/${alertId}/notifiedBy/${volunteerId}`).set(true);
+  }
+
+  // Browser Notification helper
+  function requestNotificationPermission(){
+    if (!("Notification" in window)) { alert("This browser does not support notifications"); return; }
+    Notification.requestPermission().then(permission=>{
+      if(permission === 'granted') alert('Notifications enabled');
+      else alert('Notifications not granted');
+    });
+  }
+
+  function fireBrowserNotification(title, body){
+    if(!("Notification" in window)) return;
+    if(Notification.permission !== 'granted') return;
+    const notif = new Notification(title, { body, icon: '' });
+    // clicking notification could focus the tab
+    notif.onclick = () => window.focus();
+  }
+
+  // Small event logger on UI
+  function logEvent(msg){
+    const li = document.createElement('li');
+    li.innerText = `${new Date().toLocaleTimeString()} — ${msg}`;
+    document.getElementById('eventsLog').prepend(li);
+  }
+
+  // Escape HTML to avoid injection in text
+  function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+  // Send status message to alerts/current/statusMessage (Help Arrives reads this)
+  function sendStatus(msg){
+    db.ref('alerts/current/statusMessage').set(msg);
+    logEvent('Status sent: ' + msg);
+  }
+
+  // Attach quick helpers to window for console debug
+  window.toggleTracking = toggleTracking;
+  window.sendStatus = sendStatus;
+
+  </script>
+</body>
+</html>

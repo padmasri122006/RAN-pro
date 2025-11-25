@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>HeartCare Network</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(to right, #ffdde1, #ee9ca7);
+      padding-top: 85px;
+      margin: 0;
+    }
+    /* Navbar */
+    .navbar { background-color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 1rem 1.5rem; }
+    .navbar-brand { font-weight: bold; color: #dc3545 !important; display: flex; align-items: center; }
+    .navbar-brand img { width: 32px; margin-right: 8px; }
+    .profile-icon { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; transition: transform 0.2s ease; }
+    .profile-icon:hover { transform: scale(1.1); }
+    .nav-link { position: relative; font-weight: 500; color: #333; text-decoration: none !important; transition: color 0.3s ease; }
+    .nav-link:hover { color: #dc3545; }
+    .nav-link::after { content: ""; position: absolute; width: 0; height: 2px; left: 0; bottom: 0; background-color: #dc3545; transition: width 0.3s ease; }
+    .nav-link:hover::after { width: 100%; }
+
+    /* Main Section */
+    .main-content { display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 100px); padding: 2rem 0; }
+    .role-card { transition: transform 0.3s ease, box-shadow 0.3s ease; text-align: center; }
+    .role-card:hover { transform: scale(1.05); box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .role-icon { width: 120px; height: 120px; object-fit: contain; display: block; margin: 0 auto; }
+
+    /* Back button */
+    .btn-outline-danger { border-radius: 50%; width: 38px; height: 38px; font-weight: bold; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; color: #dc3545; border: 2px solid #dc3545; background-color: #fff; }
+    .btn-outline-danger:hover { background-color: #dc3545; color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg fixed-top shadow-sm bg-white">
+    <div class="container">
+      <button class="btn btn-outline-danger me-3" onclick="goBack()" title="Go Back">←</button>
+      <a class="navbar-brand" href="home.html">
+        <img src="https://cdn-icons-png.flaticon.com/512/833/833472.png" alt="Heart Icon"> Rapid Aid Network
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <ul class="navbar-nav align-items-lg-center text-end">
+          <li class="nav-item"><a class="nav-link" href="home.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="rescue.html">Rescue</a></li>
+          <li class="nav-item"><a class="nav-link" href="about.html">about</a></li>
+          <li class="nav-item"><a class="nav-link" href="feedbacksection.html">Feedback</a></li>
+          <li class="nav-item"><a class="nav-link" href="signin.html">Sign In</a></li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="registerDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Register</a>
+            <ul class="dropdown-menu" aria-labelledby="registerDropdown">
+              <li><a class="dropdown-item" href="user_register.html">User</a></li>
+              <li><a class="dropdown-item" href="volunteer_register.html">Volunteer</a></li>
+            </ul>
+          </li>
+          <li class="nav-item ms-3">
+            <a href="profile.html"><img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" alt="Profile" class="profile-icon"></a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Section -->
+  <section class="main-content">
+    <div class="container text-center">
+      <h2 class="fw-bold text-danger mb-3">Welcome to Rapid Aid Network</h2>
+      <p class="text-dark mb-5">How would you like to join Rapid Aid Network?</p>
+
+      <div class="row justify-content-center">
+        <div class="col-md-4 mb-4">
+          <a href="user_register.html" class="role-card text-decoration-none">
+            <div class="card p-4 shadow-sm h-100">
+              <img src="https://cdn-icons-png.flaticon.com/512/2966/2966489.png" alt="Patient" class="role-icon">
+              <h5 class="mt-3 fw-bold text-dark">User / Patient</h5>
+              <p class="text-muted small">Register and store your emergency (SOS) details securely</p>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4 mb-4">
+          <a href="volunteer_register.html" class="role-card text-decoration-none">
+            <div class="card p-4 shadow-sm h-100">
+              <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" alt="Volunteer" class="role-icon">
+              <h5 class="mt-3 fw-bold text-dark">Volunteer</h5>
+              <p class="text-muted small">Register as a volunteer and help those in need</p>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function goBack() {
+      if(document.referrer) { window.history.back(); } else { window.location.href='home.html'; }
+    }
+  </script>
+</body>
+</html>

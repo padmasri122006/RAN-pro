@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Help Arrives - Rapid Aid Network</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #f1f8ff, #f9fbfd);
+    }
+    .navbar {
+      background: linear-gradient(to right, #d21954, #f54275);
+    }
+    .navbar-brand { color: white !important; font-weight: 600; }
+    .container-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 25px;
+      margin-top: 30px;
+      box-shadow: 0px 6px 25px rgba(0,0,0,0.08);
+    }
+    #map { height: 420px; border-radius: 14px; }
+    .progress { height: 22px; border-radius: 10px; overflow: hidden; }
+    .status-item {
+      background: #f1f3f5;
+      border-left: 5px solid #f3216b;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    footer { margin-top: 40px; text-align: center; color: #777; }
+  </style>
+</head>
+<body>
+  <nav class="navbar shadow">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">🚑 Rapid Aid Network</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="container-box">
+      <h3 class="text-center text-primary mb-3">✅ Help Is on the Way</h3>
+      <p class="text-center text-muted">A nearby volunteer is responding to your emergency. Stay calm — help is coming.</p>
+
+      <div id="map" class="mb-4"></div>
+
+      <h6 class="fw-bold">Volunteer Distance & Progress</h6>
+      <p id="distanceText" class="text-muted mb-2">Calculating distance...</p>
+      <div class="progress mb-3">
+        <div id="progressBar" class="progress-bar bg-success" style="width: 0%">0%</div>
+      </div>
+
+      <div id="statusBox" class="mt-3">
+        <h5 class="fw-bold">📢 Live Updates:</h5>
+      </div>
+    </div>
+  </div>
+
+  <!-- Arrival Modal -->
+  <div class="modal fade" id="arrivalModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center">
+        <div class="modal-header bg-success text-white">
+          <h5 class="modal-title">🎉 Volunteer Arrived</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <h4 class="text-success">Help has reached your location!</h4>
+          <p class="text-muted">The volunteer is now assisting you.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>© 2025 Rapid Aid Network</footer>
+
+  <!-- Bootstrap -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <!-- Google Maps -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=">AIzaSyATW3DpocYyYSjB26Vs6FXVAraxChM9eX8</script>
+
+  <script>
+    // 🔥 Firebase Config (same as Volunteer Page)
+    const firebaseConfig = {
+  apiKey: "AIzaSyATW3DpocYyYSjB26Vs6FXVAraxChM9eX8",
+  authDomain: "heart-ef738.firebaseapp.com",
+  databaseURL: "https://heart-ef738-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  projectId: "heart-ef738",
+  storageBucket: "heart-ef738.firebasestorage.app",
+  messagingSenderId: "909650774585",
+  appId: "1:909650774585:web:b54ca3aa48b6ddbea55be8"
+};
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // Sample victim location
+    const victimLocation = { lat: 17.385044, lng: 78.486671 }; // Hyderabad
+    const volunteerId = "volunteer_1";
+
+    let map, victimMarker, volunteerMarker, pathLine;
+    let volunteerPos = null;
+
+    // --- Map Initialization ---
+    function initMap() {
+      map = new google.maps.Map(document.getElementById("map"), {
+        center: victimLocation,
+        zoom: 14,
+      });
+
+      victimMarker = new google.maps.Marker({
+        position: victimLocation,
+        map: map,
+        title: "Victim Location",
+        icon: "http://maps.google.com/mapfiles/ms/icons/red-dot.png"
+      });
+
+      volunteerMarker = new google.maps.Marker({
+        map: map,
+        title: "Volunteer Location",
+        icon: "http://maps.google.com/mapfiles/ms/icons/green-dot.png"
+      });
+
+      pathLine = new google.maps.Polyline({
+        strokeColor: "#28a745",
+        strokeOpacity: 0.7,
+        strokeWeight: 4,
+        map: map
+      });
+
+      listenForUpdates();
+    }
+
+    // --- Firebase Listeners ---
+    function listenForUpdates() {
+      // Live Volunteer Location
+      firebase.database().ref(`volunteers/${volunteerId}/location`)
+        .on("value", snapshot => {
+          const loc = snapshot.val();
+          if (!loc) return;
+
+          volunteerPos = { lat: loc.lat, lng: loc.lng };
+          volunteerMarker.setPosition(volunteerPos);
+          pathLine.setPath([volunteerPos, victimLocation]);
+
+          updateDistance();
+        });
+
+      // Live Status Messages
+      firebase.database().ref("alerts/current/statusMessage")
+        .on("value", snapshot => {
+          const msg = snapshot.val();
+          if (msg) addStatus(msg);
+        });
+    }
+
+    // --- Distance + Progress ---
+    function updateDistance() {
+      const distance = haversineDistance(victimLocation, volunteerPos);
+      document.getElementById("distanceText").textContent =
+        `Volunteer is ${distance.toFixed(2)} km away`;
+
+      // Convert to % progress (0% = 5 km, 100% = 0 km)
+      const maxDist = 5; // km
+      let progress = Math.max(0, Math.min(100, (1 - distance / maxDist) * 100));
+
+      const progressBar = document.getElementById("progressBar");
+      progressBar.style.width = progress + "%";
+      progressBar.textContent = Math.round(progress) + "%";
+
+      if (distance < 0.1) showArrivalModal();
+    }
+
+    function haversineDistance(a, b) {
+      const R = 6371; // km
+      const dLat = (b.lat - a.lat) * Math.PI / 180;
+      const dLng = (b.lng - a.lng) * Math.PI / 180;
+      const sLat = Math.sin(dLat/2);
+      const sLng = Math.sin(dLng/2);
+      const aa = sLat*sLat + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*sLng*sLng;
+      return 2 * R * Math.atan2(Math.sqrt(aa), Math.sqrt(1-aa));
+    }
+
+    // --- UI Helpers ---
+    function addStatus(message) {
+      const div = document.createElement("div");
+      div.className = "status-item";
+      div.textContent = message;
+      document.getElementById("statusBox").appendChild(div);
+    }
+
+    function showArrivalModal() {
+      const modal = new bootstrap.Modal(document.getElementById("arrivalModal"));
+      modal.show();
+      addStatus("🎉 Volunteer has arrived at the victim's location!");
+    }
+
+    window.onload = initMap;
+  </script>
+</body>
+</html>

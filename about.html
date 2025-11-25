@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>About | Rapid Aid Network</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #f9fafc;
+      padding-top: 90px;
+      scroll-behavior: smooth;
+    }
+
+    /* Navbar */
+    .navbar { background-color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); padding: 1rem 1.5rem; }
+    .navbar-brand { font-weight: bold; color: #dc3545 !important; display: flex; align-items: center; }
+    .navbar-brand img { width: 32px; margin-right: 8px; }
+    .nav-link { font-weight: 500; color: #333 !important; transition: color 0.3s; }
+    .nav-link:hover { color: #dc3545 !important; }
+    .btn-outline-danger { border-radius: 50%; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; color: #dc3545; border: 2px solid #dc3545; background: #fff; font-weight: bold; }
+    .btn-outline-danger:hover { background-color: #dc3545; color: #fff; }
+    .profile-icon { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; transition: transform 0.2s ease; }
+    .profile-icon:hover { transform: scale(1.1); }
+
+    /* Hero Section */
+    .hero {
+      background: linear-gradient(to right, #ffe0e0, #fff2f2);
+      height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      border-radius: 0 0 20px 20px;
+    }
+    .hero h1 { color: #ff6f61; font-weight: bold; font-size: 2.8rem; }
+    .hero p { color: #444; font-size: 1.2rem; }
+
+    /* Section Titles */
+    .section-title {
+      font-weight: bold;
+      color: #dc3545;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+
+    /* About Cards */
+    .about-card {
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      padding: 2rem;
+      text-align: center;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .about-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+    }
+    .about-card i { font-size: 50px; color: #dc3545; margin-bottom: 15px; }
+    .about-card p { color: #555; font-size: 1.05rem; }
+
+    /* Statistics Section */
+    .stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 2rem; margin-bottom: 3rem; }
+    .stat { text-align: center; }
+    .stat h3 { font-size: 2.5rem; color: #ff6f61; margin-bottom: 0.3rem; }
+    .stat p { color: #555; font-weight: 500; }
+
+    /* Team Section */
+    .team-member {
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+      text-align: center;
+      padding: 1.5rem;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .team-member:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 12px 25px rgba(0,0,0,0.15);
+    }
+    .team-member img { width: 120px; height: 120px; border-radius: 50%; margin-bottom: 1rem; object-fit: cover; }
+    .team-member h5 { color: #dc3545; font-weight: bold; margin-bottom: 0.5rem; }
+    .team-member p { color: #555; margin-bottom: 0; }
+
+    /* Call to Action */
+    .cta-section {
+      background: linear-gradient(to right, #ffdde1, #ee9ca7);
+      padding: 3rem 1rem;
+      border-radius: 20px;
+      text-align: center;
+      margin-top: 3rem;
+      color: #fff;
+    }
+    .cta-section h2 { font-weight: bold; margin-bottom: 1rem; }
+    .cta-section p { font-size: 1.1rem; margin-bottom: 2rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg fixed-top bg-white shadow-sm">
+    <div class="container">
+      <button class="btn btn-outline-danger me-3" onclick="goBack()" title="Go Back">←</button>
+      <a class="navbar-brand" href="home.html">
+        <img src="https://cdn-icons-png.flaticon.com/512/833/833472.png" alt="Heart Icon"> Rapid Aid Network
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <ul class="navbar-nav align-items-lg-center text-end">
+          <li class="nav-item"><a class="nav-link" href="home.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="rescue.html">Rescue</a></li>
+          <li class="nav-item"><a class="nav-link active text-danger" href="about.html">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="feedbacksection.html">Feedback</a></li>
+          <li class="nav-item"><a class="nav-link" href="signin.html">Sign In</a></li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" id="registerDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">Register</a>
+            <ul class="dropdown-menu" aria-labelledby="registerDropdown">
+              <li><a class="dropdown-item" href="user_register.html">User</a></li>
+              <li><a class="dropdown-item" href="volunteer_register.html">Volunteer</a></li>
+            </ul>
+          </li>
+          <li class="nav-item ms-3">
+            <a href="profile.html"><img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" alt="Profile" class="profile-icon"></a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero mb-5">
+    <div class="container">
+      <h1>Empowering Communities, Saving Lives</h1>
+      <p>Rapid Aid Network connects volunteers with people in need to create fast, life-saving solutions.</p>
+    </div>
+  </section>
+
+  <!-- Statistics Section -->
+  <section class="container mb-5">
+    <div class="stats">
+      <div class="stat">
+        <h3>5K+</h3>
+        <p>Lives Helped</p>
+      </div>
+      <div class="stat">
+        <h3>1K+</h3>
+        <p>Active Volunteers</p>
+      </div>
+      <div class="stat">
+        <h3>500+</h3>
+        <p>Alerts Responded</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mission, Vision, Values -->
+<section class="container mb-5">
+  <h2 class="section-title">Our Mission</h2>
+  <div class="about-card">
+    <i class="bi bi-geo-alt-fill"></i>
+    <p>Connect volunteers and people in need through smart, location-based alerts to ensure fast, life-saving assistance in emergencies.</p>
+  </div>
+
+  <!-- Vision -->
+  <h2 class="section-title mt-5">Our Vision</h2>
+  <div class="row g-4 justify-content-center">
+    <div class="col-md-4">
+      <div class="about-card" style="cursor:pointer; transition: transform 0.3s;">
+        <i class="bi bi-people-fill"></i>
+        <h5 class="fw-bold mt-2">Empowered Communities</h5>
+        <p>We envision communities where every individual feels empowered to act in emergencies, creating a culture of care and responsibility.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="about-card" style="cursor:pointer; transition: transform 0.3s;">
+        <i class="bi bi-lightning-fill"></i>
+        <h5 class="fw-bold mt-2">Rapid Response</h5>
+        <p>We aim for a future where emergencies are met with immediate action from trained volunteers, saving lives through speed and coordination.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="about-card" style="cursor:pointer; transition: transform 0.3s;">
+        <i class="bi bi-heart-fill"></i>
+        <h5 class="fw-bold mt-2">Caring Connections</h5>
+        <p>Our vision is to strengthen bonds between people, fostering collaboration and empathy in every rescue effort.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Values -->
+  <h2 class="section-title mt-5">Our Core Values</h2>
+  <div class="row g-4 justify-content-center">
+    <div class="col-md-3">
+      <div class="about-card" style="cursor:pointer;">
+        <i class="bi bi-hand-thumbs-up-fill"></i>
+        <h5 class="fw-bold mt-2">Collaboration</h5>
+        <p>Teamwork drives our success; volunteers and community members work together seamlessly to save lives.</p>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="about-card" style="cursor:pointer;">
+        <i class="bi bi-lightbulb-fill"></i>
+        <h5 class="fw-bold mt-2">Innovation</h5>
+        <p>We use smart technology to improve emergency response and find new ways to connect volunteers and victims.</p>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="about-card" style="cursor:pointer;">
+        <i class="bi bi-heart-pulse-fill"></i>
+        <h5 class="fw-bold mt-2">Compassion</h5>
+        <p>Empathy and care guide every action we take — every alert answered is a life we aim to protect.</p>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="about-card" style="cursor:pointer;">
+        <i class="bi bi-globe2"></i>
+        <h5 class="fw-bold mt-2">Community</h5>
+        <p>We believe in building a global network of helpers, where every person contributes to a safer society.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+  <!-- Team Section -->
+  <section class="container mb-5">
+    <h2 class="section-title">Meet Our Team</h2>
+    <div class="row justify-content-center g-4">
+      <div class="col-md-3">
+        <div class="team-member">
+          <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Founder">
+          <h5>John Doe</h5>
+          <p>Founder & CEO</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="team-member">
+          <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="Co-Founder">
+          <h5>Jane Smith</h5>
+          <p>Co-Founder & CTO</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="team-member">
+          <img src="https://randomuser.me/api/portraits/men/65.jpg" alt="Volunteer Lead">
+          <h5>Mark Lee</h5>
+          <p>Volunteer Lead</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Call to Action -->
+  <section class="cta-section">
+    <h2>Join Our Mission</h2>
+    <p>Become a volunteer today and help save lives. Your actions can make a real difference in someone’s emergency.</p>
+    <a href="volunteer_register.html" class="btn btn-lg btn-light text-danger fw-bold">Sign Up as Volunteer</a>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-dark text-white text-center py-3 mt-5">
+    © 2025 Rapid Aid Network | All Rights Reserved
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function goBack() {
+      if (document.referrer) window.history.back();
+      else window.location.href = 'home.html';
+    }
+  </script>
+</body>
+</html>
